@@ -39,7 +39,8 @@ const TEXT = {
     'BEWARE: James is known to disguise himself as Nurse Joy',
   ],
   signPond: [
-    'WOOPER POND\n"Please do not disturb the dancers."',
+    'WOOPER POND',
+    '"Please do not disturb the dancers."',
   ],
   signLate: [
     'The path ahead looks... festive?',
@@ -49,7 +50,9 @@ const TEXT = {
   jamesBefore: [
     "{R}: Well well well, if it isn't {P}.",
     "{R}: Running into you on your birthday... what a coincidence.",
-    "{R}: Just because it's your birthday doesn't mean I'll go easy on you. Go PIDOVE!",
+    "{R}: Just because it's your birthday...",
+    "...doesn't mean I'll go easy on you.",
+    '{R}: Go PIDOVE!',
   ],
 
   // ---------------- BATTLE ----------------
@@ -84,12 +87,14 @@ const TEXT = {
   // ---------------- WOOLOO herd ----------------
   woolooBlock: [
     'A herd of WOOLOO is blocking the path!',
-    'Oh, I need to clear the path. Maybe feeding them some grass will make them go away.',
+    'Oh, I need to clear the path.',
+    'Maybe feeding them some grass will make them go away.',
   ],
   woolooHint: [
     'Drag GRASS or REPEL onto a WOOLOO with the mouse.',
     'GRASS: a happy WOOLOO wanders away.',
-    'JAMES WOOLOO only call more friends when fed. REPEL them instead!',
+    'JAMES WOOLOO only call more friends when fed.',
+    'REPEL them instead!',
     "Never REPEL a normal WOOLOO!",
   ],
   woolooMore: 'More JAMES WOOLOO came!',
@@ -126,10 +131,15 @@ const TEXT = {
   ],
   // Each line is its own dialogue page (press A to see the next one).
   FINAL_MESSAGE: [
-    'A year and a half ago, I gave a speech about the infinitesimally small probability of being where we are today.',
-    'In my letter to you last year, I said meeting you made me the richest man in the world.',
-    'But I was wrong, because being "rich" means you can count what you have.',
-    "And I stopped being able to count the things you've given me a long, long time ago.",
+    'A year and a half ago, I gave a speech...',
+    '...about the infinitesimally small probability...',
+    '...of being where we are today.',
+    'In my letter to you last year, I said...',
+    '...meeting you made me the richest man in the world.',
+    'But I was wrong,',
+    'because being "rich" means you can count what you have.',
+    "And I stopped being able to count the things you've given me...",
+    '...a long, long time ago.',
     'Happy birthday, Mao :)',
   ],
   cardTitle: 'Happy Birthday!',
