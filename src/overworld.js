@@ -18,7 +18,8 @@ const SCHOOL_T = { x: 2, y: 2, w: 10, h: 6 }; // school footprint in tiles (w/h 
 const POND = { x0: 12, y0: 58, x1: 21, y1: 63 };
 const CLEARING = { cx: 25.5, cy: 70.5, rx: 7.5, ry: 6.5 };
 const CAKE_T = { x: 24, y: 69 };          // cake.png top-left tile (3x3 tiles)
-const JAMES_START = { x: 25, y: 28 };
+const JAMES_START = { x: 35, y: 22 };   // hidden in the forest east of the path (off-screen)
+const JAMES_GAP = { y0: 22, y1: 23, x0: 27, x1: 35 }; // gap in the trees he runs out through
 const JAMES_TRIGGER_ROW = 22;
 const HERD_ROW = 42;
 const POND_TRIGGER_X = 16;
@@ -92,6 +93,8 @@ const MapData = {
       if (inClearing(x, y)) open[y][x] = true;
       if (inSchool(x, y) || inPond(x, y)) open[y][x] = true; // not tree-able
     }
+    // a narrow gap through the forest east of the path, where JAMES comes running out
+    for (let y = JAMES_GAP.y0; y <= JAMES_GAP.y1; y++) for (let x = JAMES_GAP.x0; x <= JAMES_GAP.x1; x++) open[y][x] = true;
 
     // base grass variation
     for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
@@ -157,6 +160,11 @@ const MapData = {
       if (decoOK(x, y) && this.ground[y][x].startsWith('grass') && rng() < (inClearing(x, y) ? 0.16 : 0.06)) {
         this.ground[y][x] = 'flowers';
       }
+    }
+
+    // undergrowth in the forest gap (he bursts out of it)
+    for (let y = JAMES_GAP.y0; y <= JAMES_GAP.y1; y++) for (let x = 30; x <= JAMES_GAP.x1; x++) {
+      if (!this.solid[y][x]) this.ground[y][x] = 'tallgrass';
     }
 
     // props + signs
@@ -253,8 +261,8 @@ const OW = {
     this.camFocus = null; this.camPan = null; this.exclaim = null; this.ending = false; this.hearts = [];
     this.walking = false; this.turnWait = 0; this.music = 'overworld';
     this.player = makeActor('her', 5, 8, DIR.down);
-    this.james = makeActor('me', JAMES_START.x, JAMES_START.y, DIR.up);
-    this.james.solid = true;
+    this.james = makeActor('me', JAMES_START.x, JAMES_START.y, DIR.left);
+    this.james.solid = false; this.james.visible = false;     // revealed when he runs out of the forest
     // herd of WOOLOO blocking the path
     for (let x = 0; x < MAP_W; x++) {
       if (!MapData.isSolid(x, HERD_ROW)) {
@@ -281,8 +289,9 @@ const OW = {
       setChain(5, 8, DIR.down, [['mudkip', 5, 7]]);
     } else if (stage === 'battle') {
       F.jamesTriggered = true;
-      setChain(25, 24, DIR.down, [['mudkip', 25, 23]]);
-      this.james.x = 25; this.james.y = 25; this.james.dir = DIR.up;
+      setChain(25, JAMES_TRIGGER_ROW, DIR.right, [['mudkip', 25, JAMES_TRIGGER_ROW - 1]]);
+      this.james.x = 26; this.james.y = JAMES_TRIGGER_ROW; this.james.dir = DIR.left;
+      this.james.visible = true; this.james.solid = true;
     } else {
       F.jamesTriggered = F.battleWon = F.letter1 = true;
       this.james.visible = false; this.james.solid = false;
@@ -534,19 +543,21 @@ const OW = {
   /* ---------------- story scripts ---------------- */
   * jamesScript() {
     const p = this.player, j = this.james;
-    yield* waitFrames(4);
+    yield* waitFrames(6);
+    // a rustle in the trees to the east -- MAO turns to look
+    Sound.sfx('bump');
+    yield* waitFrames(14);
+    p.dir = DIR.right;
+    yield* waitFrames(16);
+    // JAMES bursts out of the forest and runs up beside her
+    const tx = p.x + 1, ty = p.y;
+    j.x = JAMES_START.x; j.y = ty; j.px = j.x * TILE; j.py = j.y * TILE;
+    j.dir = DIR.left; j.visible = true; j.solid = false;
+    while (j.x > tx) yield* this.stepActor(j, DIR.left, 4);   // running: twice walking speed
+    j.solid = true;
+    j.dir = DIR.left; p.dir = DIR.right;
     yield* this.showExclaim(j);
-    // JAMES walks up to MAO, stopping on the tile just below her (or next to her if that's not reachable)
-    const chainBlock = (x, y) => this.chain().some(a => a.x === x && a.y === y);
-    let target = [p.x, p.y + 1];
-    if (MapData.isSolid(target[0], target[1]) || chainBlock(target[0], target[1])) {
-      const opts = [[p.x - 1, p.y], [p.x + 1, p.y], [p.x, p.y - 1]];
-      target = opts.find(([x, y]) => !MapData.isSolid(x, y) && !chainBlock(x, y)) || target;
-    }
-    yield* this.walkTo(j, target[0], target[1], 10, chainBlock);
-    // face each other
-    j.dir = faceToward(j, p); p.dir = faceToward(p, j);
-    yield* waitFrames(10);
+    yield* waitFrames(6);
     yield* say(TEXT.jamesBefore);
     Sound.stopMusic();
     BattleWipe.start(() => Game.setScene(Battle));
@@ -562,13 +573,13 @@ const OW = {
     const lx = j.x, ly = j.y;
     yield* say(TEXT.jamesLeave);
     j.solid = false;
-    // JAMES walks away down the route until off-screen
-    const goal = [25, 36];
+    // JAMES runs back into the forest the way he came
+    const goal = [JAMES_START.x, j.y];
     const dirs = this.bfs(j.x, j.y, goal[0], goal[1], (x, y) => this.chain().some(a => a.x === x && a.y === y));
     this.items.push({ x: lx, y: ly, id: 'letter1', hidden: true });
     if (dirs) {
       for (const d of dirs) {
-        yield* this.stepActor(j, d, 8);
+        yield* this.stepActor(j, d, 5);
         const it = this.items.find(i => i.id === 'letter1');
         if (it) it.hidden = false;
         if (!this.onScreen(j)) break;

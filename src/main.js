@@ -1,5 +1,5 @@
 /* Boot + debug scene routing.
- * Debug: index.html?scene=title|overworld|battle|wooloo|rhythm|ending|card
+ * Debug: index.html?scene=title|overworld|meet|battle|wooloo|rhythm|ending|card
  *        &ff=N  fast-forwards N frames at boot (for screenshots). */
 
 function startStage(name) {
@@ -20,6 +20,16 @@ function startStage(name) {
       OW.init('ending');
       Game.setScene(OW);
       break;
+    case 'meet': {                     // debug: jump to the moment MAO reaches JAMES' forest gap
+      OW.init('start');
+      const pl = OW.player, mk = OW.followers[0];
+      pl.x = 25; pl.y = JAMES_TRIGGER_ROW; pl.dir = DIR.down; pl.px = pl.x * TILE; pl.py = pl.y * TILE;
+      if (mk) { mk.x = 25; mk.y = JAMES_TRIGGER_ROW - 1; mk.px = mk.x * TILE; mk.py = mk.y * TILE; mk.dir = DIR.down; }
+      Story.flags.jamesTriggered = true;
+      Game.setScene(OW);
+      OW.run(OW.jamesScript());
+      break;
+    }
     case 'card':
       Game.setScene(Card);
       break;
