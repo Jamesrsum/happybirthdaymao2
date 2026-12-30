@@ -168,8 +168,11 @@ const Input = {
 const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Backspace', 'Enter']);
 window.addEventListener('keydown', (e) => {
   if (GAME_KEYS.has(e.code)) e.preventDefault();
+  // The first key press only switches audio on (browsers block sound until then); without this,
+  // pressing M to "get sound" would unlock AND mute in the same press.
+  const audioWasOff = !Sound.ctx || Sound.ctx.state !== 'running';
   Sound.unlock();
-  if (e.code === 'KeyM' && !e.repeat) { Sound.toggleMute(); }
+  if (e.code === 'KeyM' && !e.repeat && !audioWasOff) { Sound.toggleMute(); }
   if (!e.repeat) {
     Input.pressedSet.add(e.code);
     Input.anyPressed = true;
